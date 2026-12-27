@@ -1,0 +1,3 @@
+model: models/yolo26n.pt
+data: datasets/chess.yaml
+device: 0
