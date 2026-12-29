@@ -1,17 +1,9 @@
-import argparse
-from pathlib import Path
-import time
-import cv2
-import yaml
+"""Compatibility entry point for python camera/capture.py --side front."""
+if __name__ == "__main__":
+    import sys
+    from pathlib import Path
 
-parser = argparse.ArgumentParser()
-parser.add_argument('--side', choices=['front', 'rear'], required=True)
-side = parser.parse_args().side
-index = yaml.safe_load(Path('configs/camera.yaml').read_text())[side]
-cap = cv2.VideoCapture(index)
-try:
-    ok, frame = cap.read()
-    if not ok or not cv2.imwrite(f'runs/{side}-{time.time_ns()}.jpg', frame):
-        raise RuntimeError('Capture failed')
-finally:
-    cap.release()
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from vision.camera import main
+
+    main()

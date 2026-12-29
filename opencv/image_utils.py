@@ -1,5 +1,4 @@
-import cv2
+"""Compatibility import for existing code."""
+from vision.image_utils import to_gray
 
-
-def to_gray(bgr):
-    return cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+__all__ = ["to_gray"]

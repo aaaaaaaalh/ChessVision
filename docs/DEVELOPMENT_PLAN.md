@@ -1,7 +1,11 @@
-# Development plan
+# 开发计划
 
-1. Verify CUDA inference on the laptop.
-2. Test both UVC streams for latency, exposure and blur.
-3. Collect official pieces and jointly approve labels.
-4. Train YOLO26n and compare YOLO26s on identical splits.
-5. Select a Jetson and validate deployment latency and STM32 communication.
+先在各自分支运行根目录的离线示例和单元测试。三个分支从同一版本起步，分工见 [README](../README.md)。
+
+| 分支 | 硬件到货前 | 硬件到货后 |
+| --- | --- | --- |
+| vision | 用离线图片验证检测接口，约定类别表，补齐训练和验证脚本 | 测试双 UVC 曝光、延迟和模糊，标定两台相机，采集实物，按同一数据划分比较 YOLO26n 和 YOLO26s |
+| control | 设计推棋接近点、避障策略和 STM32 协议，测试超时停车 | 车轮离地核对方向，实测轮距和轮径，低速调试串口和制动 |
+| simulation | 扩展坐标生成器，加入图像合成、场地边界、推棋碰撞与完整入区计分 | 用实测摩擦、滑移和延迟修正仿真 |
+
+联调时保持控制输入和速度单位不变，逐步将理想观测替换为车载感知，将模拟指令替换为 STM32 通信。最后在 Jetson 上测量端到端延迟与功耗。
