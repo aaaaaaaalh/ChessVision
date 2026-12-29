@@ -1,8 +1,9 @@
-from pathlib import Path
-import yaml
+"""Validate local chess weights with the same inputs as training."""
+if __package__:
+    from .train import run
+else:
+    from train import run
 
-cfg = yaml.safe_load(Path('configs/train.yaml').read_text())
-data = yaml.safe_load(Path(cfg['data']).read_text())
-if not data['names'] or not data['path']:
-    raise SystemExit('Pending team approval of classes and dataset root.')
-raise SystemExit('validate is reserved for the dataset phase.')
+
+if __name__ == "__main__":
+    run("val")
