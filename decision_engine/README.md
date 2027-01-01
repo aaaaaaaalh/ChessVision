@@ -10,4 +10,18 @@
 
 开发分支：`feature/decision-engine`。版本采用独立 CHANGELOG 与 Git 提交，验收后可使用 `decision-v0.1.0` 等命名的标签。不得提前标记正式发布。
 
-请阅读 [首轮开发任务](DEVELOPMENT_TASK.md)。当前仅建立目录和开发约定，不代表实现或测试通过。
+首轮 v0.1.0 候选版待人工验收。见 [任务](DEVELOPMENT_TASK.md) 和 [实验报告、接口与验收单](REPORT.md)。
+
+在仓库根目录使用 PowerShell。已有独立环境可直接从第四行启动。
+
+```powershell
+py -3.10 -m venv decision_engine/.venv
+$python = "decision_engine/.venv/Scripts/python.exe"
+& $python -m pip install -r decision_engine/requirements.txt
+decision_engine/.venv/Scripts/python.exe decision_engine/app.py
+decision_engine/.venv/Scripts/python.exe -m unittest discover -s decision_engine -v
+decision_engine/.venv/Scripts/python.exe decision_engine/qa.py
+decision_engine/.venv/Scripts/python.exe decision_engine/batch.py
+```
+
+qa.py 需 Windows 桌面并更新两张界面截图。batch.py 无需桌面，使用 8 个进程覆盖本目录 results.csv 和 results.json。请将自己的回放另存为不同文件名。
