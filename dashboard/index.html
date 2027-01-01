@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChessVision · 视觉实验台</title>
+<link rel="stylesheet" href="design.css">
+<header><div class="brand"><b>CV</b> ChessVision <small>视觉实验台　/　V1.0</small></div><span id="status">连接本机服务…</span></header>
+<nav id="tabs"></nav>
+<main>
+ <div class="row heading"><div><h1 id="title"></h1><small id="desc"></small></div>
+ <div class="row actions"><select id="pick" aria-label="当前摄像头"></select>
+ <select id="mode" aria-label="采集档位"><option value="std">1080p　MJPG　25 / 30</option><option value="fast">1080p　MJPG　30 / 30</option><option value="lite">720p　MJPG　25 / 30</option><option value="yuy">480p　YUY2　30 / 30</option></select>
+ <button id="both" class="primary">开启双摄</button><button id="stop">全部停止</button></div></div>
+ <div id="banner"></div>
+ <div id="work"></div>
+ <div id="system"></div>
+</main>
+<div role="status" id="toast" hidden></div>
+<script src="app.js"></script>
+</html>

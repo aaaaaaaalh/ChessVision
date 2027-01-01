@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChessVision · 双摄调试台</title>
+<style>
+*{box-sizing:border-box}body{background:#0c121b;color:#edf4ff;margin:0;font:14px/1.65 "Microsoft YaHei UI",sans-serif;--mint:#5de0ba;--muted:#9baec5;--edge:#29374b}main,header{max-width:1260px;margin:auto;padding:0 4%}header,.row,nav,.buttons{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.row,header{justify-content:space-between}header{padding-top:24px;padding-bottom:20px}.brand{font:bold 23px Arial;letter-spacing:-.6px}.logo{background:var(--mint);font:bold 17px monospace;color:#0c1924;display:inline-block;padding:7px 8px;border-radius:9px;margin-right:10px;letter-spacing:-1px}small,p,footer{color:var(--muted);font-size:13px}p{margin:6px 0 12px}nav{border-bottom:1px solid var(--edge);gap:22px}button,select{font:inherit;background:#1a2636;color:#c2d1e4;border:1px solid #34475d;padding:7px 14px;border-radius:7px;cursor:pointer}button:hover{border-color:var(--mint)}nav button{background:none;border:none;border-radius:0;padding:12px 0;border-bottom:2px solid transparent}nav button.on{border-color:var(--mint);color:var(--mint)}button.on,.tag{color:var(--mint);background:#15332f;border-color:#25504a}.tag{padding:4px 9px;font-size:12px;border-radius:5px}.warn{color:#ffc177}h1{font-size:25px;margin:0}h2{font-size:17px;margin:0}.head{margin:24px 0 18px}.head p{margin-bottom:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel{background:#131d2a;border:1px solid var(--edge);padding:19px;border-radius:13px;min-width:0}svg{display:block;width:100%;border-radius:8px;margin:15px 0}b{font-weight:600}strong{font:600 26px/1.55 Consolas,monospace;display:block;color:#fff}em{font-style:normal;color:var(--mint)}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.note{margin-top:15px;padding-top:13px;border-top:1px solid var(--edge);color:#bfcede;font-size:13px}footer{padding:18px 0 32px}input{accent-color:var(--mint);width:100%;cursor:pointer}label{display:block;margin:18px 0 0}output{float:right;color:var(--mint);font-family:Consolas}table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:12px 6px;border-bottom:1px solid var(--edge)}th{font-weight:400;color:var(--muted)}.wide{margin-top:16px}.hero{font:600 36px Consolas;color:var(--mint)}@media(max-width:780px){.grid{grid-template-columns:1fr}nav{gap:14px}nav button{font-size:13px}.panel{padding:13px}strong{font-size:21px}.brand{font-size:20px}}
+</style>
+<header><div class="brand"><span class="logo">CV</span>ChessVision</div><div class="tag">离线交互原型　·　未连接相机或底盘</div></header>
+<main><nav id="nav"></nav><div id="page"></div><footer>本地演示　/　帧率取自此前的 Windows 采集测试。棋面、轨迹、检测框和事件均为示意。操作不会修改设备。</footer></main>
+<script>
+const $=s=>document.getElementById(s), tabs=['双摄诊断','标定与定位','识别检查','策略回放'];
+let mode=0,swap=false,overlay=true,sel=0;
+const data=[
+['2K USB Camera','2BDF · 028A',[[29.87,25.01,58,358],[29.87,24.93,59,358],[24.92,24.92,0,249]]],
+['RecordexUSA','0BC8 · 5880',[[30.03,30.03,0,360],[29.96,29.96,0,360]]]];
+function head(title,s,tools=''){return '<div class="row head"><div><h1>'+title+'</h1><p>'+s+'</p></div><div class="buttons">'+tools+'</div></div>'}
+function svg(s,h=260){return '<svg viewBox="0 0 500 '+h+'" xmlns="http://www.w3.org/2000/svg">'+s+'</svg>'}
+const pieces=[[83,156,30,'车'],[218,109,22,'将'],[389,182,35,'炮'],[354,63,16,'兵']];
+function scene(i,inspect=false){
+let s='<rect width="500" height="260" fill="#adc0c8"/><path d="M0 0H500V30H0" fill="#728794"/>';
+for(let x=-600;x<1200;x+=100)s+='<path d="M250 -95 L'+x+' 260" stroke="#889da5" stroke-width="1"/>';
+for(let y of [30,52,83,124,181,256])s+='<path d="M0 '+y+'H500" stroke="#889da5"/>';
+pieces.forEach(([x,y,r,t],j)=>{
+if(i)x=500-x;
+let red=(i+j)%2===0,c=red?'#ff5655':'#fff',a=inspect&&sel===j?'#ffca52':'#095b58';
+s+='<g transform="translate('+x+' '+y+')"><ellipse cy="5" rx="'+r+'" ry="'+r*.7+'" fill="#384657"/><ellipse rx="'+r+'" ry="'+r*.7+'" fill="#151922"/><text text-anchor="middle" y="'+r*.31+'" fill="'+c+'" font-size="'+r*1.06+'" font-family="KaiTi">'+t+'</text>';
+if(overlay||inspect)s+='<rect x="'+(-r-5)+'" y="'+(-r*.75-4)+'" width="'+(2*r+10)+'" height="'+(1.5*r+13)+'" fill="none" stroke="'+a+'" stroke-width="2"/><text x="'+(-r-4)+'" y="'+(-r*.75-8)+'" font-weight="bold" font-size="12" fill="#102232">#0'+(j+1)+' '+(red?'红':'白')+'</text>';
+s+='</g>'});
+return svg(s+'<rect x="14" y="222" width="122" height="25" rx="4" fill="#101c2b"/><text x="24" y="239" font-size="12" fill="white">模拟棋面 / '+(i?'B':'A')+' 视角</text>')}
+function metric(k,v,cls=''){return '<div><small>'+k+'</small><strong class="'+cls+'">'+v+'</strong></div>'}
+function diag(){
+let s=head('双摄诊断','前后位置为示例绑定。切换模式可对比历史实测值。','<select aria-label="采集档位" id="mode" onchange="mode=+this.value;diag()"><option value="0">双路 1080p / 30</option><option value="1">双路 720p / 30</option><option value="2">单路 1080p / 25</option></select><button onclick="swap=!swap;diag()">交换前后</button><button onclick="overlay=!overlay;diag()">'+(overlay?'隐藏':'显示')+'检测框</button>');
+s+='<div class="grid">';
+for(let k=0;k<2;k++){
+let i=swap?1-k:k,[name,id,m]=data[i],d=m[mode];
+s+='<section class="panel"><div class="row"><h2>'+(k?'后摄':'前摄')+'　'+name+'</h2><small>'+id+'</small></div>';
+if(!d){s+='<p class="wide">该轮只测试了 2K USB Camera。此相机没有对应的 25 FPS 样本。</p></section>';continue}
+let [fps,actual,n,total]=d;
+s+=scene(i)+'<div class="metrics">'+metric('接收 FPS',fps.toFixed(2))+metric('画面更新 / 秒',actual.toFixed(2),n?'warn':'')+metric('重复帧数',n+' / '+total)+'</div><div class="note">'+(n?'<span class="warn">规律性重复</span>　每秒约 25 次画面变化。可切到 25 帧对照。':'<em>未发现相邻重复帧</em>　还需实测运动拖影、亮度与时延。')+'</div></section>'}
+$('page').innerHTML=s+'</div><section class="panel wide"><h2>上车前的检查顺序</h2><p>确认设备与方向　→　选 MJPG 档位并读取实际值　→　固定焦点和白平衡　→　移动纸片检查拖影　→　标定</p><small>正式版应为每一路独立设置曝光、增益与对焦，标出不支持的选项。此页只展示历史数据。</small></section>';$('mode').value=mode}
+function range(id,title,a,b,v,step=1){return '<label>'+title+'<output id="'+id+'v"></output><input type="range" min="'+a+'" max="'+b+'" value="'+v+'" step="'+step+'" id="'+id+'"></label>'}
+function calib(){
+$('page').innerHTML=head('标定与定位','试着改变距离，看看把棋面当作地面时，定位会偏多少。')+'<div class="grid"><div class="panel"><h2>侧视图　·　针孔模型示意</h2><div id="diagram"></div><small>从镜头光心向棋面中心作射线，再延伸到地面，两个交点的水平距离就是误差。</small></div><div class="panel"><h2>未补偿高度时的距离高估</h2><div class="hero" id="bias"></div>'+range('height','镜头离地高度',180,280,240)+range('distance','镜头正下方至棋子中心的水平距离',150,1500,600,10)+range('top','棋面离地高度',0,25,17)+'<p>误差 = 水平距离 × 棋面高度 ÷（镜头高度 − 棋面高度）</p></div></div><div class="panel wide"><h2>标定流程</h2><p>两路分别锁焦，拍摄多个角度的 6 × 9 内角点棋盘格（格长 20 mm），求内参与畸变。再用去畸变后的点分别标定地面和棋面，使用未参与拟合的点验收毫米误差。</p><small>没有车体在场地中的位姿时，只显示相对坐标。车体前为 +X，左为 +Y。</small></div>';
+function draw(){let [h,d,t]=['height','distance','top'].map(k=>{$(k+'v').textContent=$(k).value+' mm';return +$(k).value}),e=d*t/(h-t);
+$('bias').textContent=e.toFixed(1)+' mm';
+let scale=Math.min(412/(d+e),198/h),x=42+d*scale,y=230-t*scale,r=42+(d+e)*scale,v=230-h*scale;
+$('diagram').innerHTML=svg('<path d="M14 230H486" stroke="#62748c"/><path d="M42 230V'+v+'L'+r+' 230" fill="none" stroke="#5de0ba" stroke-width="2"/><circle cx="42" cy="'+v+'" r="6" fill="#5de0ba"/><text x="50" y="'+(v-9)+'" fill="white" font-size="13">镜头</text><rect x="'+(x-33.5*scale)+'" y="'+y+'" width="'+67*scale+'" height="'+t*scale+'" fill="#758ba1"/><circle cx="'+x+'" cy="'+y+'" r="4" fill="white"/><text x="'+x+'" y="'+(y-13)+'" text-anchor="middle" fill="white" font-size="13">棋面</text><path d="M'+x+' 232H'+r+'" stroke="#ffc177" stroke-width="5"/><text x="'+(x-10)+'" y="253" fill="#ffc177" text-anchor="end" font-size="13">误差 '+e.toFixed(1)+' mm</text>')}
+$('page').oninput=draw;draw()}
+function inspect(){
+$('page').innerHTML=head('识别检查','选择目标查看处理结果。示意采用颜色分割，棋种与分值保留未知。')+'<div class="grid"><div class="panel"><h2>模拟检测结果</h2>'+scene(0,true)+'<div class="buttons">'+pieces.map((_,i)=>'<button class="'+(sel===i?'on':'')+'" onclick="sel='+i+';inspect()">#0'+(i+1)+'</button>').join('')+'</div></div><div class="panel"><h2>目标 #0'+(sel+1)+'</h2><table>'+[['阵营',sel%2?'白方':'红方'],['示意图中心 (u, v)',pieces[sel].slice(0,2).join(', ')+' px'],['棋种 / 分值','未知 / 未知'],['定位','无标定，暂不输出毫米值'],['数据来源','合成示意，未运行模型']].map(a=>'<tr><th>'+a[0]+'</th><td>'+a[1]+'</td></tr>').join('')+'</table><p class="wide">正式版应支持查看棋面裁剪图、原始检测框、跟踪 ID 和漏检样本，便于区分识别和定位问题。</p></div></div>'}
+function replay(){
+$('page').innerHTML=head('策略回放','拖动时间轴，检查从选棋到撤车复核的过程。此处仅演示一枚棋子的移动。')+'<div class="grid"><div class="panel"><h2>3000 × 2000 mm　·　场地坐标</h2><div id="map"></div>'+range('time','场景时间',0,8,4,.1)+'</div><div class="panel"><small>策略状态</small><h1 id="state"></h1><p id="why"></p><div id="coord"></div><div class="note">红门在负 X 侧，场地中心为原点。红色为目标，绿色为本车，虚线为示意路线。</div><p>正式版按时间戳关联原图、车体位姿、目标 ID、策略原因、期望速度和编码器反馈。回放禁用下发控制指令。</p></div></div>';
+function draw(){let t=+$('time').value,x=250-202*Math.min(1,Math.max(0,(t-2)/4)),car=x+24+Math.max(0,2-t)*35+Math.max(0,t-6)*38;
+$('timev').textContent=t.toFixed(1)+' s';$('state').textContent=t<2?'接近目标':t<6?'向红门推进':'后撤复核';
+$('why').textContent=t<2?'目标位于场地中央，先移动至棋子右侧。':t<6?'推板接近目标，沿负 X 方向推进。':'检查棋子是否停在门内，避免撤车时带出。';
+$('coord').innerHTML=metric('目标 X 坐标 / mm',Math.round((x-250)/.15));
+$('map').innerHTML=svg('<rect x="25" y="15" width="450" height="300" fill="#213247" stroke="#98acbf"/><rect x="25" y="120" width="60" height="90" fill="#963c48"/><rect x="415" y="120" width="60" height="90" fill="#c4cdd8"/><rect x="205" y="120" width="90" height="90" stroke="#a5afbd" fill="none"/><path d="M48 165 H345" stroke="#a0b3c5" stroke-dasharray="5 4"/><rect x="'+(car-18)+'" y="147" width="36" height="36" rx="6" fill="#5de0ba"/><circle cx="'+x+'" cy="165" r="5.03" fill="#ff5353" stroke="white"/>',330)}
+$('time').oninput=draw;draw()}
+function go(i){$('page').oninput=null;$('nav').innerHTML=tabs.map((v,k)=>'<button class="'+(i===k?'on':'')+'" onclick="go('+k+')">'+v+'</button>').join('');[diag,calib,inspect,replay][i]()}go(0)
+</script></html>
