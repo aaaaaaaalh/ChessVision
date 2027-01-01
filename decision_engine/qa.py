@@ -15,7 +15,7 @@ n = w.index
 assert n > 0
 for name in ["dark", "light"]:
     a.processEvents()
-    assert w.grab().save(str(Path(__file__).with_name(name + ".png")))
+    assert w.grab().save(str(Path(__file__).parent / "v011" / (name + ".png")))
     w.theme()
 with TemporaryDirectory() as d:
     path = str(Path(d) / "test.json")
@@ -31,4 +31,10 @@ with TemporaryDirectory() as d:
     assert w.index >= 4
     w.reset()
     assert w.index == 0
+clip = str(Path(__file__).parent / "v011" / "clip.json")
+with patch.object(QFileDialog, "getOpenFileName", return_value=(clip, "")):
+    w.load()
+w.seek(22)
+a.processEvents()
+assert w.state["time"] == 30 and w.state["cars"][0][5] == 1
 print("GUI PASS")

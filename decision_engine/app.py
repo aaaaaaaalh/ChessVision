@@ -37,6 +37,19 @@ class Board(QWidget):
         p.drawRect(-300, -300, 600, 600)
         colors = [QColor("#ff8070"), QColor("#edf6ff")]
         for t, (x, y, a, mode, status, target, path, jams) in enumerate(s["cars"]):
+            for cx, cy, ok in s.get("diagnostics", [{}, {}])[t].get("points", []):
+                p.setBrush(Qt.NoBrush)
+                p.setPen(
+                    QPen(
+                        QColor(
+                            "#ffd460"
+                            if ok == "crowded"
+                            else "#66ffbb" if ok else "#ff5353"
+                        ),
+                        6,
+                    )
+                )
+                p.drawEllipse(QPointF(cx, -cy), 21, 21)
             color = colors[t]
             p.setPen(QPen(color, 6))
             p.drawRect(1100 if t else -1500, -300, 400, 600)
@@ -75,7 +88,7 @@ class Board(QWidget):
 class Window(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("棋场  /  Decision Engine   0.1.0  ·  独立仿真")
+        self.setWindowTitle("棋场  /  Decision Engine   0.1.1  ·  独立仿真")
         self.resize(1220, 770)
         box = QVBoxLayout(self)
         bar = QHBoxLayout()
@@ -192,9 +205,17 @@ class Window(QWidget):
         html = f"<h3>{phase}　{s['time']:.1f} 秒</h3><h1>红 {s['score'][0]}　:　{s['score'][1]} 白</h1>"
         for name, car, first in zip("红白", s["cars"], s["first"]):
             html += f'<hr><h3>{name}方 · {car[3]}</h3>{car[4]}　目标 {car[5] if car[5]!=None else "—"}<p>首次入区 {first or "—"} s　脱困 {car[7]}</p>'
+            if "diagnostics" in s and car[3] != "manual":
+                d = s["diagnostics"]["红白".index(name)]
+                cool = " ".join(f"#{i} {v}s" for i, v in d["cool"].items()) or "—"
+                html += f"""锁定 {d['lock']} s · 状态 {d['state']} s<br>
+                推点距 {d['distance']} mm · 角差 {d['error']}°<br>
+                净移 {d['net']} mm · 转动 {d['turn']}°<br>
+                向门推进 {d['progress']} mm<br>
+                最近恢复 {d['reason']} · 本轮 {d['tries']}<br>冷却 {cool}"""
         self.info.setHtml(
             html
-            + f"<hr><h3>比赛分析</h3>车间接触 {s['hits']} 次<p>单车决策均值 {s['ms']:.3f} ms</p><p>金圈为目标，虚线为计划路线。</p>手动白车使用 W / S 前后，A / D 转向。"
+            + f"<hr><h3>比赛分析</h3>车间接触 {s['hits']} 次<p>单车决策均值 {s['ms']:.3f} ms</p><p>推点绿圈可用，红圈不可达，黄圈拥挤。金圈为目标。</p>手动白车使用 W / S 前后，A / D 转向。"
         )
 
     def toggle(self):
@@ -251,7 +272,10 @@ class Window(QWidget):
         if path:
             try:
                 frames = json.loads(Path(path).read_text(encoding="utf8"))
-                if not frames or any(set(f) != set(self.state) for f in frames):
+                if not frames or any(
+                    set(f) - {"diagnostics"} != set(self.state) - {"diagnostics"}
+                    for f in frames
+                ):
                     raise ValueError()
             except (ValueError, TypeError, OSError):
                 self.info.setText("录像格式错误")

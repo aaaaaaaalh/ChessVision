@@ -3,6 +3,11 @@ from dataclasses import dataclass, replace
 import pymunk as pm
 from pymunk import Vec2d as V
 
+if __package__:
+    from .planner import Monitor, plan, fits, clear
+else:
+    from planner import Monitor, plan, fits, clear
+
 
 @dataclass(frozen=True)
 class Config:
@@ -18,6 +23,16 @@ class Config:
     noise: float = 4
     delay: int = 1
     ideal: bool = False
+    window: float = 2.2
+    lock_limit: float = 11
+    cooldown: float = 5
+    retries: int = 2
+    reverse: float = 0.5
+    blocked: float = 1.3
+    reconsider: float = 0.35
+    alternate_time: float = 1
+    piece_ttl: float = 2
+    opponent_ttl: float = 0.5
     starts: tuple = ((-450, -850), (450, 850))
 
 
@@ -143,6 +158,28 @@ class Bot:
         self.retry = 0
         self.ban = {}
         self.last = Command()
+        self.mon = Monitor()
+
+    def recover(self, now, p, a, c, why):
+        m = self.mon
+        self.jams += 1
+        m.reason = why
+        m.tries += 1
+        m.reset(now, p, a)
+        self.anchor = None
+        if self.target is None or m.tries > c.retries or why == "锁定超时":
+            if self.target is not None:
+                self.ban[self.target] = now + c.cooldown
+            self.target = None
+            m.id = None
+            self.state = "冷却换棋"
+        elif m.tries == 1:
+            self.state = "重选推角"
+            self.retry = now + c.reconsider
+        else:
+            self.state = "退出重试"
+            self.retry = now + c.reverse
+        return Command()
 
     def decide(self, now, pose, frame, c):
         p, a = pose
@@ -151,25 +188,34 @@ class Bot:
             if d.frame == "field_mm" and d.id is not None:
                 self.memory[d.id] = (frame.stamp, d)
         self.memory = {
-            i: q for i, q in self.memory.items() if now - q[0] < (0.5 if i < 0 else 2)
+            i: q
+            for i, q in self.memory.items()
+            if now - q[0] < (c.opponent_ttl if i < 0 else c.piece_ttl)
         }
         if now < self.retry:
-            self.state = "脱困倒车"
-            return Command(-260, 1.2)
+            if self.state == "退出重试":
+                u = V(1, 0).rotated(a)
+                q = p - u * 38
+                if fits(q, u, c) and clear(
+                    q,
+                    u,
+                    c,
+                    [
+                        (x.p, c.radius + 35 if i < 0 else 33.5)
+                        for i, (_, x) in self.memory.items()
+                        if (x.p - p).dot(u) < 0
+                    ],
+                ):
+                    return Command(-200, 0)
+            return Command()
         if (
             not self.anchor
             or (p - self.anchor[1]).length > 45
             or abs(self.last.speed) < 100
         ):
             self.anchor = (now, p)
-        if now - self.anchor[0] > 1.3:
-            self.jams += 1
-            self.ban[self.target] = now + 3
-            self.target = None
-            self.retry = now + 0.65
-            self.anchor = None
-            self.state = "卡滞"
-            return Command()
+        if now - self.anchor[0] > c.blocked:
+            return self.recover(now, p, a, c, "驱动受阻")
         opts = {
             i: d
             for i, (_, d) in self.memory.items()
@@ -198,17 +244,28 @@ class Bot:
 
         if self.target not in opts:
             self.target = min(opts, key=cost, default=None)
+            self.mon.begin(self.target, now, p, a)
+            self.anchor = None
         if self.target is None:
             self.state = "扫描"
             return Command(0, 1.7)
         d = opts[self.target]
-        u = (g - d.p).normalized()
-        v = d.p - p
+        m = self.mon
+        choice, m.marks = plan(d, g, c, self.memory, m.tries, m.preferred)
+        if not choice:
+            return self.recover(now, p, a, c, "推位不可达")
+        dest, track, u = choice
+        if not m.tries:
+            m.preferred = u
+        elif now - m.time > c.alternate_time:
+            m.preferred = None
+        v = track - p
         gap = c.radius + 45
-        dest = d.p - u * (gap + 75)
-        if v.dot(u) > 0 and abs(v.cross(u)) < min(35, v.length * 0.22):
+        if v.dot(u) > 0 and abs(v.cross(u)) < min(
+            42 if self.state == "向球门推棋" else 35, v.length * 0.22
+        ):
             self.state = "向球门推棋"
-            dest = d.p + u * 220
+            dest = track + u * 180
         elif v.dot(u) < gap and abs(v.cross(u)) < gap:
             self.state = "绕至侧面"
             dest = (
@@ -227,12 +284,22 @@ class Bot:
             ):
                 self.state = "避让对手"
                 dest = p + w.perpendicular().normalized() * 320 - w * 0.45
-        dest = V(limit(dest.x, 1370), limit(dest.y, 870))
+        if self.state in ("绕至侧面", "避让对手"):
+            margin = math.hypot(c.radius, c.blade / 2) + 6
+            if abs(dest.x) > 1500 - margin or abs(dest.y) > 1000 - margin:
+                dest = choice[0]
+                if self.state == "避让对手":
+                    return self.recover(now, p, a, c, "避让空间不足")
         self.path = [dest, d.p, g]
-        angle = math.remainder((dest - p).angle - a, math.tau)
+        near = (dest - p).length < 24
+        angle = math.remainder((u.angle if near else (dest - p).angle) - a, math.tau)
+        why = m.check(now, p, a, (choice[0] - p).length, angle, (g - d.p).length, c)
+        if why:
+            return self.recover(now, p, a, c, why)
         return Command(
-            min(c.speed, (dest - p).length * 6) * max(0, math.cos(angle)) ** 4,
-            angle * 6,
+            (0 if near else min(c.speed, (dest - p).length * 6))
+            * max(0, math.cos(angle)) ** 4,
+            0 if abs(angle) < 0.035 else angle * 5,
         )
 
 
@@ -319,6 +386,9 @@ class Match:
                 bot.state = "手动"
             else:
                 bot.last = bot.decide(self.now, pose, f, self.c)
+            if hasattr(bot, "mon") and bot.mon.phase != bot.state:
+                bot.mon.phase = bot.state
+                bot.mon.since = self.now
             self.ms += (time.perf_counter() - start) * 1000
         for _ in range(6):
             for b, bot in zip(self.cars, self.bots):
@@ -362,4 +432,5 @@ class Match:
             radius=self.c.radius,
             blade=self.c.blade,
             done=self.done,
+            diagnostics=[b.mon.report(b, self.now) for b in self.bots],
         )
