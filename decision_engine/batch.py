@@ -30,7 +30,7 @@ def run(job):
 
 
 if __name__ == "__main__":
-    os.chdir(os.path.dirname(os.path.abspath(__file__)))
+    os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "v011"))
     with ProcessPoolExecutor(8) as pool:
         rows = list(
             pool.map(

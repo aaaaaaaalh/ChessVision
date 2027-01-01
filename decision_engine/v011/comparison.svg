@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="550" font-family="Microsoft YaHei,sans-serif" font-size="17"><rect width="100%" height="100%" fill="#f4f8fa"/><text x="30" y="40">500 场配对实验　每版 250 场均值　　灰 v0.1.0　绿 v0.1.1</text>
+<text x="30" y="100">目标内原地旋转 / 秒</text>
+<rect x="225" y="71" width="460.0" height="19" fill="#8595ac"/><text x="695.0" y="87">34.13</text>
+<rect x="225" y="96" width="7.521185199076407" height="19" fill="#008272"/><text x="242.5211851990764" y="112">0.558</text>
+<text x="30" y="177">无推进锁定 / 秒</text>
+<rect x="225" y="148" width="460.0" height="19" fill="#8595ac"/><text x="695.0" y="164">62.01</text>
+<rect x="225" y="173" width="246.2358003109256" height="19" fill="#008272"/><text x="481.2358003109256" y="189">33.19</text>
+<text x="30" y="254">单场最长锁定 / 秒</text>
+<rect x="225" y="225" width="460.0" height="19" fill="#8595ac"/><text x="695.0" y="241">46.2</text>
+<rect x="225" y="250" width="109.625274896535" height="19" fill="#008272"/><text x="344.625274896535" y="266">11.01</text>
+<text x="30" y="331">终场得分</text>
+<rect x="225" y="302" width="377.5775775775776" height="19" fill="#8595ac"/><text x="612.5775775775776" y="318">22.96</text>
+<rect x="225" y="327" width="460.0" height="19" fill="#008272"/><text x="695.0" y="343">27.97</text>
+<text x="30" y="408">胜率 / %</text>
+<rect x="225" y="379" width="335.1428571428571" height="19" fill="#8595ac"/><text x="570.1428571428571" y="395">40.8</text>
+<rect x="225" y="404" width="460.0" height="19" fill="#008272"/><text x="695.0" y="420">56</text>
+<text x="30" y="485">两车决策均值 / ms</text>
+<rect x="225" y="456" width="220.18666666666667" height="19" fill="#8595ac"/><text x="455.18666666666667" y="472">0.0359</text>
+<rect x="225" y="481" width="460.0" height="19" fill="#008272"/><text x="695.0" y="497">0.075</text>
+</svg>

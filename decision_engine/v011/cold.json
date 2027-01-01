@@ -1,0 +1,42 @@
+[
+  {
+    "start": 30,
+    "turns": 7.96,
+    "max_lock": 8.3,
+    "score": [
+      17,
+      0
+    ],
+    "recovery": 4
+  },
+  {
+    "start": 45,
+    "turns": 7.35,
+    "max_lock": 10.0,
+    "score": [
+      9,
+      0
+    ],
+    "recovery": 12
+  },
+  {
+    "start": 75,
+    "turns": 7.82,
+    "max_lock": 8.8,
+    "score": [
+      11,
+      0
+    ],
+    "recovery": 3
+  },
+  {
+    "start": 90,
+    "turns": 6.49,
+    "max_lock": 9.3,
+    "score": [
+      9,
+      0
+    ],
+    "recovery": 13
+  }
+]
